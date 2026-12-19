@@ -232,6 +232,18 @@
     iv.forEach((s, i) => tone(root * Math.pow(2, s / 12), i * 0.13, 1.1, 'triangle', 0.18));
     iv.slice(0, 3).forEach(s => tone(root * Math.pow(2, s / 12), 0.62, 1.6, 'sine', 0.1));
   }
+  // Asmatzean: tonalitatearen arpegioa (1-3-5-8-5-3-1) / Al acertar: arpegio de la tonalidad
+  function playArpeggio(k) {
+    const root = 261.63 * Math.pow(2, (SEMI[k.letter] + k.acc) / 12);
+    const third = k.mode === 'maj' ? 4 : 3;
+    const seq = [0, third, 7, 12, 7, third, 0];
+    const step = 0.17;
+    seq.forEach((s, i) => {
+      const f = root * Math.pow(2, s / 12), last = i === seq.length - 1;
+      tone(f, i * step, last ? 1.4 : 0.55, 'triangle', 0.2);
+      tone(f * 2, i * step, last ? 0.9 : 0.35, 'sine', 0.05);
+    });
+  }
   const playWrong = () => { tone(130, 0, 0.35, 'sawtooth', 0.12); tone(123, 0.18, 0.5, 'sawtooth', 0.12); };
   const playTick = () => tone(1320, 0, 0.06, 'square', 0.05);
   function setSoundBtn() { el.soundBtn.setAttribute('aria-pressed', String(soundOn)); }
@@ -441,7 +453,7 @@
       const pts = currentPoints();
       p.score += pts;
       if (q.rebound) { p.rebHits++; p.rebPts += pts; } else p.hits++;
-      playKey(k);
+      playArpeggio(k);
       finishQuestion({ kind: 'ok', pts, who: q.who });
       renderBoard();
       bump(q.who);
