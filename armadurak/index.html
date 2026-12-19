@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armadurak · Armaduras</title>
+<meta name="claude:search" content="Juego de clase para reconocer armaduras musicales en clave de sol, en euskera y castellano. A cada jugador le aparece una armadura y un modo, dice la tonalidad en voz alta y el profesor corrige con las teclas O (Ongi) y G (Gaizki). Tiene puntos según las alteraciones, rebotes, cuenta atrás y tabla final. Estética medieval de pergamino, con escudos y espadas.">
+
+<meta name="description" content="Armaduren ezagutza-jokoa · Juego de reconocimiento de armaduras">
+<link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+<link rel="stylesheet" href="css/estiloa.css">
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <img class="emblem" src="img/ezkutua.svg" alt="" width="150" height="156">
+    <div class="titles">
+      <h1 data-i18n="title">Armadurak</h1>
+      <p class="subtitle" data-i18n="subtitle"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Hizkuntza / Idioma">
+      <button type="button" data-lang="eu" class="on">Euskara</button>
+      <button type="button" data-lang="es">Castellano</button>
+    </div>
+  </header>
+
+  <!-- =========== HASIERA / CONFIGURACIÓN =========== -->
+  <main id="setup" class="screen active">
+    <div class="parchment">
+      <div class="cols">
+        <section>
+          <h2 data-i18n="players"></h2>
+          <ol id="playerList" class="player-list"></ol>
+          <button type="button" id="addPlayer" class="btn ghost" data-i18n="addPlayer"></button>
+        </section>
+        <section>
+          <h2 data-i18n="settings"></h2>
+          <label class="field">
+            <span data-i18n="gameTime"></span>
+            <span class="inline"><input type="number" id="setMinutes" min="1" max="90" value="5"> <em>min</em></span>
+          </label>
+          <label class="field">
+            <span data-i18n="answerTime"></span>
+            <span class="inline"><input type="number" id="setSeconds" min="5" max="120" value="15"> <em>s</em></span>
+          </label>
+          <label class="field">
+            <span data-i18n="maxAcc"></span>
+            <select id="setMaxAcc">
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option selected>7</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="rebound"></span>
+            <select id="setRebound">
+              <option value="next" data-i18n="rbNext" selected></option>
+              <option value="all" data-i18n="rbAll"></option>
+              <option value="none" data-i18n="rbNone"></option>
+            </select>
+          </label>
+          <h3 data-i18n="pointsTable"></h3>
+          <table class="ptable" id="pointsTable"></table>
+        </section>
+      </div>
+
+      <details class="rules">
+        <summary data-i18n="rules"></summary>
+        <ul id="rulesList"></ul>
+      </details>
+
+      <img class="divider" src="img/ezpata.svg" alt="" width="340" height="80">
+      <p class="center"><button type="button" id="startBtn" class="btn big" data-i18n="start"></button></p>
+    </div>
+  </main>
+
+  <!-- =========== JOKOA / JUEGO =========== -->
+  <main id="game" class="screen">
+    <div class="bar">
+      <div class="clock" title="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h-1c0 3-2 5-4 6 2 1 4 3 4 6v2h1v2H6v-2h1v-2c0-3 2-5 4-6-2-1-4-3-4-6H6z"/></svg>
+        <span class="lbl" data-i18n="gameClock"></span>
+        <strong id="gameClock">5:00</strong>
+      </div>
+      <div class="round"><span data-i18n="round"></span> <strong id="roundNo">1</strong></div>
+      <div class="bar-btns">
+        <button type="button" id="soundBtn" class="btn small" aria-pressed="true"><span data-i18n="sound"></span> ♪</button>
+        <button type="button" id="pauseBtn" class="btn small" data-i18n="pause"></button>
+        <button type="button" id="quitBtn" class="btn small danger" data-i18n="quit"></button>
+      </div>
+    </div>
+    <div id="lastRound" class="banner" hidden data-i18n="lastRound"></div>
+
+    <div class="arena">
+      <aside class="parchment board">
+        <h2 data-i18n="scores"></h2>
+        <ol id="scoreBoard"></ol>
+      </aside>
+
+      <section class="parchment stage" aria-live="polite">
+        <div class="turn">
+          <span class="turn-shield" id="turnShield"></span>
+          <div>
+            <span class="turn-lbl" data-i18n="turn"></span>
+            <strong id="turnName"></strong>
+          </div>
+          <span id="reboundTag" class="rebound-tag" hidden data-i18n="reboundTag"></span>
+        </div>
+
+        <div class="sig-card">
+          <img id="sigImg" src="img/armaduras/0.webp" alt="" width="480" height="320">
+          <div class="mode" id="modeLbl"></div>
+        </div>
+
+        <p class="question" data-i18n="question"></p>
+
+        <div class="timer">
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+          <div class="timer-info">
+            <span id="timerSecs">15</span> s
+            <span class="sep">·</span>
+            <span data-i18n="possible"></span> <strong id="possiblePts">0</strong>
+          </div>
+        </div>
+
+        <div class="judge" id="judge">
+          <button type="button" class="judge-btn ok" id="okBtn"><kbd>O</kbd><span data-i18n="okBtn"></span></button>
+          <button type="button" class="judge-btn ko" id="koBtn"><kbd>G</kbd><span data-i18n="koBtn"></span></button>
+        </div>
+        <p class="judge-hint" data-i18n="judgeHint"></p>
+
+        <div class="feedback" id="feedback" hidden>
+          <div class="fb-box">
+            <div class="fb-title" id="fbTitle"></div>
+            <div class="fb-line" id="fbLine1"></div>
+            <div class="fb-line" id="fbLine2"></div>
+            <button type="button" id="continueBtn" class="btn" data-i18n="continue"></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========== EMAITZAK / RESULTADOS =========== -->
+  <main id="results" class="screen">
+    <div class="parchment">
+      <h2 class="center big-title" data-i18n="results"></h2>
+      <div class="podium" id="podium"></div>
+      <table class="rtable" id="resultsTable"></table>
+      <p class="center small-note" id="resultsNote"></p>
+      <img class="divider" src="img/ezpata.svg" alt="" width="340" height="80">
+      <p class="center">
+        <button type="button" id="againBtn" class="btn big" data-i18n="again"></button>
+        <button type="button" id="homeBtn" class="btn ghost" data-i18n="home"></button>
+      </p>
+    </div>
+  </main>
+
+  <footer class="foot" data-i18n="footer"></footer>
+</div>
+
+<div id="pauseOverlay" class="overlay" hidden>
+  <div class="parchment modal">
+    <h2 data-i18n="paused"></h2>
+    <button type="button" id="resumeBtn" class="btn big" data-i18n="resume"></button>
+  </div>
+</div>
+
+<div id="quitOverlay" class="overlay" hidden>
+  <div class="parchment modal">
+    <p class="question" data-i18n="quitConfirm"></p>
+    <p>
+      <button type="button" id="quitYes" class="btn danger" data-i18n="yes"></button>
+      <button type="button" id="quitNo" class="btn ghost" data-i18n="no"></button>
+    </p>
+  </div>
+</div>
+
+<script src="js/jokoa.js"></script>
+</body>
+</html>

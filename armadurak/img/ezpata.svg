@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -40 340 80" role="presentation">
+<defs>
+  <linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#9aa3ad"/><stop offset=".45" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#c9ced4"/><stop offset="1" stop-color="#7d8792"/></linearGradient>
+  <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dc8a"/><stop offset=".5" stop-color="#c99a2e"/><stop offset="1" stop-color="#7a5714"/></linearGradient>
+  <linearGradient id="gules" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a62626"/><stop offset="1" stop-color="#5e1010"/></linearGradient>
+  <linearGradient id="azure" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2c4f8f"/><stop offset="1" stop-color="#162a52"/></linearGradient>
+</defs>
+<g transform="translate(-60,0) rotate(90) scale(.5)"><g id="s">
+  <path d="M0,-215 L11,-190 L11,8 L-11,8 L-11,-190 Z" fill="url(#steel)" stroke="#3a2f25" stroke-width="2"/>
+  <path d="M0,-192 L0,2" stroke="#6f7680" stroke-width="3"/>
+  <path d="M-46,8 Q-50,14 -56,10 Q-54,22 -44,22 L44,22 Q54,22 56,10 Q50,14 46,8 Z" fill="url(#gold)" stroke="#4a3210" stroke-width="2"/>
+  <circle cx="-56" cy="12" r="6" fill="url(#gold)" stroke="#4a3210" stroke-width="1.5"/>
+  <circle cx="56" cy="12" r="6" fill="url(#gold)" stroke="#4a3210" stroke-width="1.5"/>
+  <rect x="-8" y="22" width="16" height="46" rx="3" fill="#5a2e14" stroke="#2b1609" stroke-width="2"/>
+  <path d="M-8,30 L8,26 M-8,38 L8,34 M-8,46 L8,42 M-8,54 L8,50 M-8,62 L8,58" stroke="#8a5a2b" stroke-width="2.4"/>
+  <circle cx="0" cy="80" r="13" fill="url(#gold)" stroke="#4a3210" stroke-width="2"/>
+  <circle cx="0" cy="80" r="5" fill="#8b1a1a"/>
+</g></g>
+</svg>
