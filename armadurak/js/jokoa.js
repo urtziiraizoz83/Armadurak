@@ -14,7 +14,7 @@
       pointsTable: 'Puntuazio-taula', accRow: 'Alterazioak', ptsRow: 'Puntuak',
       rules: 'Jokoaren arauak',
       rulesList: [
-        'Txanda bakoitzean, jokalari bati armadura bat eta modu bat (maior edo minor) agertzen zaizkio, eta tonalitatea ozen esan behar du. Adibidez: hiru bemol eta minor → Do minor.',
+        'Txanda bakoitzean, jokalari bati armadura bat eta modu bat (maiorra edo minorra) agertzen zaizkio, eta tonalitatea ozen esan behar du. Adibidez: hiru bemol eta minorra → Do minorra.',
         'Irakasleak zuzentzen du une berean: O tekla (Ongi) erantzuna zuzena bada, eta G tekla (Gaizki) okerra bada. Pantailako botoiak ere erabil daitezke.',
         'Puntuak alterazio kopuruaren araberakoak dira: 0 alterazio = 10 puntu, eta 10 puntu gehiago alterazio bakoitzeko (7 alterazio = 80 puntu).',
         'Denbora aurrera joan ahala, lor daitekeen puntuazioa jaisten doa (azken unean %25 baino ez da geratzen).',
@@ -26,7 +26,7 @@
       gameClock: 'Denbora', round: 'Erronda', sound: 'Soinua', pause: 'Gelditu', quit: 'Amaitu',
       lastRound: 'Azken erronda!', scores: 'Puntuazioak', turn: 'Txanda', reboundTag: 'Errebotea!',
       question: 'Zein tonalitate da?', possible: 'Puntu posibleak:',
-      maj: 'maior', min: 'minor', MAJ: 'MAIOR', MIN: 'MINOR',
+      maj: 'maiorra', min: 'minorra', MAJ: 'MAIORRA', MIN: 'MINORRA',
       ok: 'Ongi!', ko: 'Gaizki!', timeout: 'Denbora agortu da!',
       okBtn: 'Ongi', koBtn: 'Gaizki', judgeHint: 'Jokalariak ozen erantzuten du · Irakasleak: O = Ongi · G = Gaizki',
       plus: p => `+${p} puntu`, answered: 'Erantzuna:', correctWas: 'Tonalitate zuzena:',
@@ -389,7 +389,7 @@
     el.modeLbl.textContent = k.mode === 'maj' ? t('MAJ') : t('MIN');
     el.modeLbl.classList.toggle('min', k.mode === 'min');
     el.sigImg.alt = T[lang].sigAlt(k.n, k.type);
-    if (game.fb) showFeedback(game.fb);
+    if (game.fb && game.fb.shown) showFeedback(game.fb);
   }
 
   function currentPoints() {
@@ -411,7 +411,13 @@
       }
       updateTimerUI();
       if (game.q.elapsed >= game.limit) timeUp();
+    } else if (game.phase === 'feedback' && !game.paused && game.fb) {
+      const info = game.fb;
+      info.t += Math.min(1000, now - game.lastTs);
+      if (!info.shown && info.t >= info.showAt) { info.shown = true; showFeedback(info); }
+      if (info.t >= info.dur) continueGame();
     }
+    if (!game) return;
     game.lastTs = now;
     if (game.phase !== 'ended') requestAnimationFrame(loop);
   }
@@ -474,10 +480,16 @@
     finishQuestion(info);
   }
 
+  // Jokoa jarraian doa: emaitza une batez erakutsi eta hurrengo txandara pasa
+  // El juego es continuo: se muestra el resultado un momento y se pasa al siguiente turno
+  const FB_TIMES = { ok: 2300, rebound: 1800, reveal: 2800 };
   function finishQuestion(info) {
     game.phase = 'feedback';
+    info.t = 0;
+    info.shown = false;
+    info.showAt = info.kind === 'ok' ? 350 : 500;
+    info.dur = info.kind === 'ok' ? FB_TIMES.ok : info.next >= 0 ? FB_TIMES.rebound : FB_TIMES.reveal;
     game.fb = info;
-    setTimeout(() => { if (game && game.fb === info) showFeedback(info); }, info.kind === 'ok' ? 450 : 650);
   }
 
   function showFeedback(info) {
@@ -495,7 +507,6 @@
       el.fb2.innerHTML = `${t('correctWas')} <b>${keyHTML(k)}</b>`;
     }
     el.feedback.hidden = false;
-    el.cont.focus({ preventScroll: true });
   }
 
   function continueGame() {
@@ -511,12 +522,7 @@
       nextTurn();
     }
   }
-  el.cont.addEventListener('click', continueGame);
-  document.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && game && game.phase === 'feedback' && game.fb && !el.feedback.hidden) {
-      e.preventDefault(); continueGame();
-    }
-  });
+  if (el.cont) el.cont.remove();
 
   function bump(i) {
     const li = el.board.querySelector(`[data-i="${i}"]`);
