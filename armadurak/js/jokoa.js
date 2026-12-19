@@ -20,7 +20,8 @@
         'Denbora aurrera joan ahala, lor daitekeen puntuazioa jaisten doa (azken unean %25 baino ez da geratzen).',
         'Huts egiten bada edo denbora agortzen bada, errebotea dago: hurrengo jokalariak erantzun dezake, puntuen erdiaren truke.',
         'Jokoaren denbora amaitzean, uneko erronda bukatzen da (azken jokalariak ere erantzuten du) eta emaitzak agertzen dira.',
-        'Erronda bakoitzean jokalari guztiek zailtasun bereko armadura jasotzen dute, eta partida batean inori ez zaio tonalitaterik errepikatzen.'
+        'Zailtasuna antzekoa da guztientzat: erronda bakoitzean armadurek alterazio kopuru bera edo ±1 dute, eta jokalari bakoitzak lor ditzakeen puntuen guztizkoa orekatuta dago.',
+        'Partida batean inori ez zaio tonalitaterik errepikatzen, eta armadura bera (bi moduetan) ezin da agertu aurreko lau txandetan.'
       ],
       start: 'Hasi!',
       gameClock: 'Denbora', round: 'Erronda', sound: 'Soinua', pause: 'Gelditu', quit: 'Amaitu',
@@ -34,7 +35,7 @@
       paused: 'Jokoa geldituta', resume: 'Jarraitu',
       quitConfirm: 'Jokoa orain amaitu eta emaitzak ikusi?', yes: 'Bai', no: 'Ez',
       results: 'Emaitzak', again: 'Berriro jokatu', home: 'Hasierara',
-      thPlayer: 'Jokalaria', thPts: 'Puntuak', thHits: 'Asmatuak', thReb: 'Erreboteak', thTurns: 'Txandak',
+      thPlayer: 'Jokalaria', thPts: 'Puntuak', thHits: 'Asmatuak', thReb: 'Erreboteak', thTurns: 'Txandak', thMax: 'Puntu posibleak',
       resultsNote: (r, t) => `${r} erronda · jokalari bakoitzak ${t} txanda`,
       tie: 'Berdinketa!',
       sigAlt: (n, t) => n === 0 ? 'Alteraziorik gabeko armadura' : `${n} ${t === 's' ? 'diese' : 'bemol'}eko armadura`,
@@ -57,7 +58,8 @@
         'A medida que pasa el tiempo, la puntuación posible va bajando (en el último instante solo queda el 25 %).',
         'Si se falla o se agota el tiempo, hay rebote: el siguiente jugador puede responder por la mitad de los puntos.',
         'Cuando se acaba el tiempo de juego, se termina la ronda en curso (responde también el último) y aparecen las puntuaciones.',
-        'En cada ronda todos los jugadores reciben una armadura de la misma dificultad, y en una partida a nadie se le repite una tonalidad.'
+        'La dificultad es parecida para todos: en cada ronda las armaduras tienen el mismo número de alteraciones o ±1, y el total de puntos posibles de cada jugador está equilibrado.',
+        'En una partida a nadie se le repite una tonalidad, y la misma armadura (en cualquiera de sus dos modos) no puede salir si ha aparecido en los cuatro turnos anteriores.'
       ],
       start: '¡Empezar!',
       gameClock: 'Tiempo', round: 'Ronda', sound: 'Sonido', pause: 'Pausa', quit: 'Terminar',
@@ -71,7 +73,7 @@
       paused: 'Juego en pausa', resume: 'Reanudar',
       quitConfirm: '¿Terminar ahora la partida y ver los resultados?', yes: 'Sí', no: 'No',
       results: 'Resultados', again: 'Jugar otra vez', home: 'Inicio',
-      thPlayer: 'Jugador', thPts: 'Puntos', thHits: 'Aciertos', thReb: 'Rebotes', thTurns: 'Turnos',
+      thPlayer: 'Jugador', thPts: 'Puntos', thHits: 'Aciertos', thReb: 'Rebotes', thTurns: 'Turnos', thMax: 'Puntos posibles',
       resultsNote: (r, t) => `${r} ${r === 1 ? 'ronda' : 'rondas'} · ${t} ${t === 1 ? 'turno' : 'turnos'} por jugador`,
       tie: '¡Empate!',
       sigAlt: (n, t) => n === 0 ? 'Armadura sin alteraciones' : `Armadura de ${n} ${t === 's' ? (n > 1 ? 'sostenidos' : 'sostenido') : (n > 1 ? 'bemoles' : 'bemol')}`,
@@ -270,10 +272,10 @@
     el.minutes.value = minutes; el.seconds.value = seconds;
     const maxAcc = +el.maxAcc.value;
     game = {
-      players: names.map((name, i) => ({ name, idx: i, score: 0, hits: 0, rebHits: 0, rebPts: 0, turns: 0, seen: new Set() })),
+      players: names.map((name, i) => ({ name, idx: i, score: 0, hits: 0, rebHits: 0, rebPts: 0, turns: 0, maxPts: 0, seen: new Set() })),
       maxAcc, limit: seconds * 1000, rebound: el.rebound.value,
       remaining: minutes * 60 * 1000, total: minutes * 60 * 1000,
-      round: 0, order: [], roundIdx: 0, level: 0, levelBag: [], usedThisRound: new Set(),
+      round: 0, order: [], roundIdx: 0, level: -1, levelBag: [], recent: [],
       lastRound: false, phase: 'idle', paused: false, q: null, lastTs: 0, lastTickSec: null
     };
     ctx();
@@ -287,56 +289,50 @@
   const pool = () => KEYS.filter(k => k.n <= game.maxAcc);
   const unseenAt = (p, lvl) => pool().filter(k => k.n === lvl && !p.seen.has(k.id));
 
-  // Erronda bakoitzerako esleipena: denek maila bera, tonalitate desberdinak eta ikusi gabeak
-  // Asignación por ronda: mismo nivel para todos, tonalidades distintas y no vistas
-  function assign(lvl, distinct) {
-    const n = game.players.length, res = new Array(n), used = new Set();
-    const cands = game.players.map(p => shuffle(unseenAt(p, lvl)));
-    const bt = i => {
-      if (i === n) return true;
-      for (const k of cands[i]) {
-        if (distinct && used.has(k.id)) continue;
-        used.add(k.id); res[i] = k;
-        if (bt(i + 1)) return true;
-        used.delete(k.id);
-      }
-      return false;
-    };
-    return bt(0) ? res : null;
-  }
+  // ---- Armaduraren hautaketa / Selección de la armadura ----
+  // · Jokalari bati ez zaio tonalitaterik errepikatzen. / A nadie se le repite una tonalidad.
+  // · Armadura bera (bi moduak barne) ezin da agertu aurreko 4 txandetan.
+  //   La misma armadura (incluidos los dos modos) no puede salir en los 4 turnos anteriores.
+  // · Zailtasuna orekatua: erronda bakoitzean maila zentrala ±1, eta puntu posibleen
+  //   guztizkoa berdintzen da. / Dificultad equilibrada: nivel central de la ronda ±1 y
+  //   el total de puntos posibles se iguala entre jugadores.
+  const RECENT = 4;
+  const sigCount = () => new Set(pool().map(k => k.sig)).size;
 
-  function planRound() {
-    const levels = [];
-    for (let n = 0; n <= game.maxAcc; n++) levels.push(n);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (!game.levelBag.length) game.levelBag = shuffle(levels.slice());
-      for (const distinct of [true, false]) {
-        for (let i = 0; i < game.levelBag.length; i++) {
-          const a = assign(game.levelBag[i], distinct);
-          if (a) return { level: game.levelBag.splice(i, 1)[0], keys: a };
-        }
-        for (const l of shuffle(levels.slice())) {
-          const a = assign(l, distinct);
-          if (a) return { level: l, keys: a };
-        }
-      }
-      // Ia tonalitate guztiak ikusita: berriro hasi / casi todo visto: se reinicia
-      game.players.forEach(p => p.seen.clear());
-      game.levelBag = [];
+  function chooseCenter() {
+    if (!game.levelBag.length) {
+      const levels = [];
+      for (let n = 0; n <= game.maxAcc; n++) levels.push(n);
+      game.levelBag = shuffle(levels);
+      if (game.levelBag.length > 1 && game.levelBag[0] === game.level) game.levelBag.push(game.levelBag.shift());
     }
-    const l = levels[Math.floor(Math.random() * levels.length)];
-    return { level: l, keys: game.players.map(() => pool().filter(k => k.n === l)[0]) };
+    return game.levelBag.shift();
   }
 
-  function pickKey(p, planned) {
-    if (!p.seen.has(planned.id)) return planned;
-    const lvl = game.level;
-    let c = unseenAt(p, lvl);
-    for (let d = 1; d <= 7 && !c.length; d++) c = unseenAt(p, lvl - d).concat(unseenAt(p, lvl + d));
-    if (!c.length) return planned;
-    const fresh = c.filter(k => !game.usedThisRound.has(k.id));
-    const list = fresh.length ? fresh : c;
-    return list[Math.floor(Math.random() * list.length)];
+  function pickKey(p) {
+    const win = Math.min(RECENT, sigCount() - 1);
+    const recent = new Set(game.recent.slice(-win));
+    const c = game.level;
+    const tryFind = (band, useSeen, useWin) => pool().filter(k =>
+      Math.abs(k.n - c) <= band && (!useSeen || !p.seen.has(k.id)) && (!useWin || !recent.has(k.sig)));
+    let cands = [];
+    for (let band = 1; band <= 7 && !cands.length; band++) cands = tryFind(band, true, true);
+    if (!cands.length) {
+      // Jokalariak ia dena ikusi du: berriro hasi haren zerrenda / ya lo ha visto casi todo: se reinicia
+      p.seen.clear();
+      for (let band = 1; band <= 7 && !cands.length; band++) cands = tryFind(band, true, true);
+    }
+    if (!cands.length) cands = tryFind(7, true, false);
+    if (!cands.length) cands = pool();
+    // Helburua: erronda honetan jada jokatu dutenen batez bestekoa (edo denena + maila zentrala)
+    // Objetivo: la media de quienes ya han jugado esta ronda (o la de todos + el nivel central)
+    const avg = arr => arr.reduce((x, o) => x + o.maxPts, 0) / arr.length;
+    const done = game.players.filter(o => o !== p && o.turns > p.turns);
+    const target = done.length ? avg(done) : avg(game.players) + basePoints(c);
+    const cost = k => Math.abs(target - (p.maxPts + basePoints(k.n))) + (k.n === c ? 0 : 2) + Math.random() * 1.5;
+    let best = cands[0], bc = Infinity;
+    cands.forEach(k => { const v = cost(k); if (v < bc) { bc = v; best = k; } });
+    return best;
   }
 
   function startRound() {
@@ -344,9 +340,7 @@
     const n = game.players.length, s = (game.round - 1) % n;
     game.order = game.players.map((_, i) => (i + s) % n);
     game.roundIdx = 0;
-    game.usedThisRound = new Set();
-    const plan = planRound();
-    game.level = plan.level; game.plan = plan.keys;
+    game.level = chooseCenter();
     el.roundNo.textContent = game.round;
     nextTurn();
   }
@@ -358,8 +352,9 @@
     }
     const owner = game.order[game.roundIdx++];
     const p = game.players[owner];
-    const key = pickKey(p, game.plan[owner]);
-    game.usedThisRound.add(key.id);
+    const key = pickKey(p);
+    game.recent.push(key.sig);
+    p.maxPts += basePoints(key.n);
     p.turns++;
     game.q = { key, owner, who: owner, rebound: false, tried: [owner] };
     askCurrent();
@@ -556,7 +551,7 @@
     if (!game) return;
     game.phase = 'ended';
     lastResults = {
-      players: game.players.map(p => ({ name: p.name, idx: p.idx, score: p.score, hits: p.hits, rebHits: p.rebHits, turns: p.turns })),
+      players: game.players.map(p => ({ name: p.name, idx: p.idx, score: p.score, hits: p.hits, rebHits: p.rebHits, turns: p.turns, maxPts: p.maxPts })),
       rounds: game.round
     };
     game = null;
@@ -580,8 +575,8 @@
         <div class="pt">${p.score}</div>
         <div class="step">${p.pos}</div>
       </div>`).join('');
-    el.rtable.innerHTML = `<tr><th>#</th><th>${t('thPlayer')}</th><th>${t('thPts')}</th><th>${t('thHits')}</th><th>${t('thReb')}</th><th>${t('thTurns')}</th></tr>` +
-      ranked.map(p => `<tr><td>${p.pos}</td><td class="nm">${shieldSVG(p.idx, initial(p.name))}${esc(p.name)}</td><td class="pts">${p.score}</td><td>${p.hits}</td><td>${p.rebHits}</td><td>${p.turns}</td></tr>`).join('');
+    el.rtable.innerHTML = `<tr><th>#</th><th>${t('thPlayer')}</th><th>${t('thPts')}</th><th>${t('thHits')}</th><th>${t('thReb')}</th><th>${t('thTurns')}</th><th>${t('thMax')}</th></tr>` +
+      ranked.map(p => `<tr><td>${p.pos}</td><td class="nm">${shieldSVG(p.idx, initial(p.name))}${esc(p.name)}</td><td class="pts">${p.score}</td><td>${p.hits}</td><td>${p.rebHits}</td><td>${p.turns}</td><td>${p.maxPts}</td></tr>`).join('');
     const turns = Math.max(0, ...r.players.map(p => p.turns));
     const tie = ranked.length > 1 && ranked[1].pos === 1;
     el.rnote.textContent = (tie ? t('tie') + ' · ' : '') + T[lang].resultsNote(r.rounds, turns);
