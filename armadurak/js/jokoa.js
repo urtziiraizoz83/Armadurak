@@ -166,6 +166,7 @@
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
     lang = b.dataset.lang;
     try { localStorage.setItem('armadurak-lang', lang); } catch (e) {}
+    track(`hizkuntza/${lang}`, 'Hizkuntza aldatu / Cambio de idioma');
     applyLang();
   }));
 
@@ -270,6 +271,13 @@
     }
   });
 
+  /* ================= Jarduera / Actividad (GoatCounter) ================= */
+  function track(path, title) {
+    try {
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path, title, event: true });
+    } catch (e) {}
+  }
+
   /* ================= Jokoa / Juego ================= */
   let game = null, lastResults = null;
 
@@ -291,6 +299,7 @@
       lastRound: false, phase: 'idle', paused: false, q: null, lastTs: 0, lastTickSec: null
     };
     ctx();
+    track(`partida-hasi/${lang}/${names.length}-jokalari`, 'Partida hasi / Partida iniciada');
     el.lastRound.hidden = true; el.clockBox.classList.remove('over');
     show('game');
     renderBoard();
@@ -561,6 +570,7 @@
 
   function endGame() {
     if (!game) return;
+    track(`partida-amaitu/${game.remaining > 0 ? 'eskuz' : 'denbora'}/${game.round}-erronda`, 'Partida amaitu / Partida terminada');
     game.phase = 'ended';
     lastResults = {
       players: game.players.map(p => ({ name: p.name, idx: p.idx, score: p.score, hits: p.hits, rebHits: p.rebHits, turns: p.turns, maxPts: p.maxPts })),
