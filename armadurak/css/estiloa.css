@@ -104,6 +104,7 @@ input[type=number]{width:5.2em; font-family:"Medieval",serif}
 .ptable th,.ptable td{border:1px solid rgba(122,87,20,.45); padding:.25em .2em}
 .ptable th{font-family:"Cinzel",serif; font-size:.72rem; color:var(--ink-soft); text-align:left; padding-left:.5em; white-space:nowrap}
 .ptable td{font-family:"Medieval",serif}
+.factor{margin:.4em 0 0; font-family:"Medieval",serif; color:var(--ink-soft); font-size:.95rem}
 .rules{margin-top:20px; border-top:1px dashed var(--parch-edge); padding-top:12px}
 .rules summary{font-family:"Cinzel",serif; font-weight:700; color:var(--gules); cursor:pointer; letter-spacing:.06em}
 .rules ul{margin:.6em 0 0; padding-left:1.2em; line-height:1.5; font-size:1.05rem}
