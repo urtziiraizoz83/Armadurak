@@ -8,7 +8,7 @@
 
 <meta name="description" content="Armaduren ezagutza-jokoa · Juego de reconocimiento de armaduras">
 <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
-<link rel="stylesheet" href="css/estiloa.css?v=7">
+<link rel="stylesheet" href="css/estiloa.css?v=9">
 </head>
 <body>
 <div class="frame">
@@ -52,15 +52,16 @@
             </select>
           </label>
           <label class="field">
-            <span data-i18n="rebound"></span>
-            <select id="setRebound">
-              <option value="next" data-i18n="rbNext" selected></option>
-              <option value="all" data-i18n="rbAll"></option>
-              <option value="none" data-i18n="rbNone"></option>
-            </select>
+            <span data-i18n="pts0"></span>
+            <span class="inline"><input type="number" id="setP0" min="1" max="1000" value="50"></span>
+          </label>
+          <label class="field">
+            <span data-i18n="pts7"></span>
+            <span class="inline"><input type="number" id="setP7" min="1" max="5000" value="100"></span>
           </label>
           <h3 data-i18n="pointsTable"></h3>
           <table class="ptable" id="pointsTable"></table>
+          <p class="factor" id="factorLine"></p>
         </section>
       </div>
 
@@ -175,7 +176,7 @@
   </div>
 </div>
 
-<script src="js/jokoa.js?v=7"></script>
+<script src="js/jokoa.js?v=9"></script>
 <!-- GoatCounter: bisitak eta jarduera / visitas y actividad -->
 <script data-goatcounter="https://armadurak.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
